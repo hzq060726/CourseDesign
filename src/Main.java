@@ -4,8 +4,11 @@ import java.awt.*; // 布局管理器 awt 类
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
+import java.awt.event.MouseAdapter; // 2026-12-23 新增双击任意单元格显示相关图书全部信息的功能
+import java.awt.event.MouseEvent; // 2026-12-23 新增双击任意单元格显示相关图书全部信息的功能
+
 /*
-* author: HZQ /SXX HUSE
+* author: HZQ /Information and Computing Science HUSE
 * Student ID: 202404020140
 * Date: 2026-12-20
 * Description: 图书信息管理系统——Java程序设计课程设计(1)
@@ -205,6 +208,73 @@ public class Main extends JFrame {
         }
     }
 
+    // 双击任意单元格时，显示这一行图书的全部信息 2026-13-12 新增
+    private void showBookDetail(int row) {
+        // 第 0 列是书籍编号
+        int id = ((Number) model.getValueAt(row, 0)).intValue();
+        Book b = manager.findById(id);
+        if (b == null) {
+            JOptionPane.showMessageDialog(this, "未找到该图书信息！");
+            return;
+        }
+
+        // 上半部分：显示基本字段
+        JPanel infoPanel = new JPanel(new GridLayout(0, 2, 8, 6));
+        infoPanel.add(new JLabel("编号："));
+        infoPanel.add(new JLabel(String.valueOf(b.getId())));
+        infoPanel.add(new JLabel("书名："));
+        infoPanel.add(new JLabel(b.getBookTitle()));
+        infoPanel.add(new JLabel("作者："));
+        infoPanel.add(new JLabel(b.getAuthor()));
+        infoPanel.add(new JLabel("出版社："));
+        infoPanel.add(new JLabel(b.getPublishingHouse()));
+        infoPanel.add(new JLabel("出版日期："));
+        infoPanel.add(new JLabel(
+                b.getPublishingDate() == null ? "" : b.getPublishingDate().toString()));
+        infoPanel.add(new JLabel("类别："));
+        infoPanel.add(new JLabel(b.getCategory()));
+        infoPanel.add(new JLabel("价格："));
+        infoPanel.add(new JLabel(
+                b.getPrice() == null ? "" : b.getPrice().toString()));
+
+        // 简介区域：只读、自动换行、带滚动条
+        JTextArea introArea = new JTextArea(
+                b.getIntro() == null ? "" : b.getIntro());
+        introArea.setEditable(false);
+        introArea.setLineWrap(true);
+        introArea.setWrapStyleWord(true);
+        introArea.setCaretPosition(0);
+
+        JScrollPane introScroll = new JScrollPane(introArea);
+        introScroll.setPreferredSize(new Dimension(560, 220));
+
+        JPanel introPanel = new JPanel(new BorderLayout(5, 5));
+        introPanel.add(new JLabel("简介："), BorderLayout.NORTH);
+        introPanel.add(introScroll, BorderLayout.CENTER);
+
+        // 主内容面板
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        content.add(infoPanel, BorderLayout.NORTH);
+        content.add(introPanel, BorderLayout.CENTER);
+
+        // 创建二级窗口
+        JDialog dialog = new JDialog(this, "图书详情 - " + b.getBookTitle(), true);
+        JButton closeBtn = new JButton("关闭");
+        closeBtn.addActionListener(e -> dialog.dispose());
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottom.add(closeBtn);
+
+        dialog.setLayout(new BorderLayout());
+        dialog.add(content, BorderLayout.CENTER);
+        dialog.add(bottom, BorderLayout.SOUTH);
+        dialog.setSize(620, 480);
+        dialog.setLocationRelativeTo(this);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setVisible(true);
+    }
+
     public Main(){
         // 创建主窗口
         setTitle("图书信息管理系统");
@@ -259,6 +329,22 @@ public class Main extends JFrame {
                 JOptionPane.showMessageDialog(this, "保存失败：" + ex.getMessage());
             }
         });
+        table.addMouseListener(new MouseAdapter() { // 双击任意单元格，打开该行图书的详情窗口 2026-12-23 新增
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                // 只处理鼠标左键双击
+                if (e.getClickCount() != 2 || !SwingUtilities.isLeftMouseButton(e)) {
+                    return;
+                }
+
+                // 用鼠标坐标判断点击的是哪一行
+                int row = table.rowAtPoint(e.getPoint());
+                if (row >= 0) {
+                    showBookDetail(row);
+                }
+            }
+        });
+        add(new JScrollPane(table), BorderLayout.CENTER);
 
         loadBtn.addActionListener(e -> loadAndRefresh());
 
@@ -271,6 +357,10 @@ public class Main extends JFrame {
 
 
         loadAndRefresh();//直接加载数据文件，填充表格数据
+
+
+
+
     }
 
     public static void main(String[] args) {
